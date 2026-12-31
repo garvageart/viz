@@ -1,5 +1,6 @@
-import type { ImageAsset } from "@viz/api";
+import { type ImageAsset, getAssetImagePath } from "@viz/api";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createTestImageObject } from "#lib/data/test.js";
 import { StandardMimeTypes, VizMimeTypes } from "#lib/mime.js";
 import { dragCoordinator } from "./coordinator.svelte";
 import { DragData } from "./data";
@@ -205,19 +206,7 @@ describe("draggable directive", () => {
 });
 
 describe("createImageDragItems and standard formats", () => {
-    const mockAsset: ImageAsset = {
-        uid: "img-123",
-        name: "sunset.jpg",
-        image_paths: {
-            original: "/api/images/img-123/original",
-            preview: "/api/images/img-123/preview",
-            thumbnail: "/api/images/img-123/thumbnail"
-        },
-        image_metadata: {
-            file_type: "image/jpeg",
-            file_name: "sunset.jpg"
-        }
-    } as unknown as ImageAsset;
+    const mockAsset: ImageAsset = createTestImageObject({ uid: "img-123", name: "sunset.jpg" });
 
     it("attaches internal and standard MIME formats for dragged assets", () => {
         const items = createImageDragItems(mockAsset);
@@ -236,12 +225,12 @@ describe("createImageDragItems and standard formats", () => {
         });
         expect(typeof uriItem?.payload).toBe("string");
         expect((uriItem?.payload as string).length).toBeGreaterThan(0);
-        expect((uriItem?.payload as string).includes("/api/images/img-123/original")).toBe(true);
+        expect((uriItem?.payload as string).includes(getAssetImagePath(mockAsset, "original") ?? "")).toBe(true);
 
         const downloadItem = items.find((item) => {
             return item.mimeType === StandardMimeTypes.DOWNLOAD_URL;
         });
-        expect((downloadItem?.payload as string).startsWith("image/jpeg:sunset.jpg:")).toBe(true);
+        expect((downloadItem?.payload as string).startsWith("jpg:sunset.jpg:")).toBe(true);
     });
 
     it("serializes standard formats as plain strings instead of JSON", () => {

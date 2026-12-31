@@ -2,7 +2,7 @@ import { type ImageAsset, type Keyword, Label } from "@viz/api";
 import { Settings } from "luxon";
 import { rgbaToThumbHash } from "thumbhash";
 import { describe, expect, it, vi } from "vitest";
-import { createTestImageObject } from "#lib/data/test.js";
+import { createTestExif, createTestImageObject } from "#lib/data/test.js";
 import { LabelColours } from "#lib/images/constants.js";
 import { ImageTransform } from "#lib/images/vips/vips.js";
 import {
@@ -33,13 +33,6 @@ import {
 
 Settings.defaultLocale = "en-ZA";
 
-function assetFixture(overrides: Partial<ImageAsset> = {}): ImageAsset {
-    return {
-        ...createTestImageObject(),
-        ...overrides
-    };
-}
-
 function keywordFixture(name: string): Keyword {
     const now = new Date().toISOString();
     return {
@@ -52,7 +45,7 @@ function keywordFixture(name: string): Keyword {
 
 describe("isAssetImage", () => {
     it("returns true only for objects that carry image_paths", () => {
-        expect(isAssetImage(assetFixture())).toBe(true);
+        expect(isAssetImage(createTestImageObject())).toBe(true);
     });
 
     it("returns false for non-image entities and non-objects", () => {
@@ -105,15 +98,15 @@ describe("parseExifDate", () => {
 
 describe("getTakenAt", () => {
     it("returns a Date object from the taken_at field", () => {
-        const asset = assetFixture({ taken_at: "2026-05-01T00:00:00Z" });
+        const asset = createTestImageObject({ taken_at: "2026-05-01T00:00:00Z" });
         expect(getTakenAt(asset).toISOString()).toBe("2026-05-01T00:00:00.000Z");
     });
 });
 
 describe("compareByTakenAtDesc", () => {
     it("sorts newer images first", () => {
-        const older = assetFixture({ uid: "old", taken_at: "2026-01-01T00:00:00Z" });
-        const newer = assetFixture({ uid: "new", taken_at: "2026-06-01T00:00:00Z" });
+        const older = createTestImageObject({ uid: "old", taken_at: "2026-01-01T00:00:00Z" });
+        const newer = createTestImageObject({ uid: "new", taken_at: "2026-06-01T00:00:00Z" });
 
         expect(compareByTakenAtDesc(older, newer)).toBeGreaterThan(0);
         expect(compareByTakenAtDesc(newer, older)).toBeLessThan(0);
@@ -181,16 +174,16 @@ describe("formatSeconds", () => {
 
 describe("getImageMegapixels", () => {
     it("returns whole megapixels by default", () => {
-        expect(getImageMegapixels(assetFixture({ width: 6000, height: 4000 }))).toBe(24);
+        expect(getImageMegapixels(createTestImageObject({ width: 6000, height: 4000 }))).toBe(24);
     });
 
     it("returns a fixed-point string when precision is requested", () => {
-        expect(getImageMegapixels(assetFixture({ width: 6000, height: 4000 }), 1)).toBe("24.0");
-        expect(getImageMegapixels(assetFixture({ width: 6000, height: 4000 }), 2)).toBe("24.00");
+        expect(getImageMegapixels(createTestImageObject({ width: 6000, height: 4000 }), 1)).toBe("24.0");
+        expect(getImageMegapixels(createTestImageObject({ width: 6000, height: 4000 }), 2)).toBe("24.00");
     });
 
     it("clamps negative precision to zero", () => {
-        expect(getImageMegapixels(assetFixture({ width: 6000, height: 4000 }), -1)).toBe(24);
+        expect(getImageMegapixels(createTestImageObject({ width: 6000, height: 4000 }), -1)).toBe(24);
     });
 });
 
@@ -205,7 +198,7 @@ describe("formatMegapixels", () => {
 
 describe("ImageTransform", () => {
     it("includes every output-affecting option in its cache identity", () => {
-        const asset = assetFixture({
+        const asset = createTestImageObject({
             image_metadata: {
                 ...createTestImageObject().image_metadata,
                 checksum: "abc",
@@ -232,7 +225,7 @@ describe("ImageTransform", () => {
     });
 
     it("uses defaults and unknown checksum", () => {
-        const noChecksum = assetFixture({
+        const noChecksum = createTestImageObject({
             image_metadata: {
                 ...createTestImageObject().image_metadata,
                 checksum: undefined as unknown as string
@@ -245,7 +238,7 @@ describe("ImageTransform", () => {
     });
 
     it("parses the shared transform parameters and legacy aliases", () => {
-        const asset = assetFixture();
+        const asset = createTestImageObject();
         const transform = ImageTransform.parse(
             asset,
             "/images/abc/file?format=webp&colorSpace=sRGB&metadata=all&includeLocation=false" +
@@ -267,14 +260,14 @@ describe("ImageTransform", () => {
     });
 
     it("does not accept numeric boolean query values", () => {
-        const transform = ImageTransform.parse(assetFixture(), "/images/abc/file?includeLocation=1&embed_metadata=1");
+        const transform = ImageTransform.parse(createTestImageObject(), "/images/abc/file?includeLocation=1&embed_metadata=1");
 
         expect(transform.includeLocation).toBe(false);
         expect(transform.metadata).toBe("all");
     });
 
     it("serializes the canonical transform query", () => {
-        const transform = new ImageTransform(assetFixture(), {
+        const transform = new ImageTransform(createTestImageObject(), {
             format: "webp",
             width: 640,
             resizeMode: "long-edge",
@@ -287,7 +280,7 @@ describe("ImageTransform", () => {
 describe("getImageLabel & getLabelColor", () => {
     it("maps label names to their colours", () => {
         const withLabel = (label: Label) =>
-            assetFixture({ image_metadata: { ...assetFixture().image_metadata, label } });
+            createTestImageObject({ image_metadata: { ...createTestImageObject().image_metadata, label } });
 
         expect(getImageLabel(withLabel(Label.Red))).toBe(LabelColours.Red);
         expect(getImageLabel(withLabel(Label.Blue))).toBe(LabelColours.Blue);
@@ -295,7 +288,7 @@ describe("getImageLabel & getLabelColor", () => {
     });
 
     it("returns null when there is no label or no image", () => {
-        const noLabel = assetFixture({ image_metadata: { ...assetFixture().image_metadata, label: null } });
+        const noLabel = createTestImageObject({ image_metadata: { ...createTestImageObject().image_metadata, label: null } });
         expect(getImageLabel(noLabel)).toBeNull();
         expect(getImageLabel(null)).toBeNull();
         expect(getImageLabel(undefined)).toBeNull();
@@ -344,8 +337,8 @@ describe("getWhiteBalance", () => {
 
 describe("getThumbhashURL", () => {
     it("returns undefined when there is no thumbhash", () => {
-        const noThumbhash = assetFixture({
-            image_metadata: { ...assetFixture().image_metadata, thumbhash: undefined }
+        const noThumbhash = createTestImageObject({
+            image_metadata: { ...createTestImageObject().image_metadata, thumbhash: undefined }
         });
         expect(getThumbhashURL(noThumbhash)).toBeUndefined();
     });
@@ -353,7 +346,7 @@ describe("getThumbhashURL", () => {
     it("returns undefined for an invalid base64 thumbhash", () => {
         const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
         try {
-            const asset = assetFixture({ image_metadata: { ...assetFixture().image_metadata, thumbhash: "!!!" } });
+            const asset = createTestImageObject({ image_metadata: { ...createTestImageObject().image_metadata, thumbhash: "!!!" } });
             expect(getThumbhashURL(asset)).toBeUndefined();
         } finally {
             warn.mockRestore();
@@ -364,7 +357,7 @@ describe("getThumbhashURL", () => {
         const rgba = new Uint8Array(16 * 16 * 4).fill(255);
         const hash = rgbaToThumbHash(16, 16, rgba);
         const b64 = btoa(String.fromCharCode(...hash));
-        const asset = assetFixture({ image_metadata: { ...assetFixture().image_metadata, thumbhash: b64 } });
+        const asset = createTestImageObject({ image_metadata: { ...createTestImageObject().image_metadata, thumbhash: b64 } });
         expect(getThumbhashURL(asset)).toMatch(/^data:image\//);
     });
 });
@@ -397,14 +390,14 @@ describe("getSelectionKeywords", () => {
 
     it("returns keywords of single image", () => {
         const kws = [keywordFixture("night"), keywordFixture("joburg")];
-        const img = assetFixture({
+        const img = createTestImageObject({
             keywords: kws
         });
         expect(getSelectionKeywords([img])).toEqual(kws);
     });
 
     it("returns empty array for single image with no keywords", () => {
-        const img = assetFixture({
+        const img = createTestImageObject({
             keywords: []
         });
         expect(getSelectionKeywords([img])).toEqual([]);
@@ -412,12 +405,12 @@ describe("getSelectionKeywords", () => {
 
     it("returns all keywords from first selected image when other images have no keywords", () => {
         const kws = ["a", "b", "c", "d"].map(keywordFixture);
-        const first = assetFixture({
+        const first = createTestImageObject({
             uid: "img-1",
             keywords: kws
         });
         const others = Array.from({ length: 7 }, (_, i) =>
-            assetFixture({
+            createTestImageObject({
                 uid: `img-${i + 2}`,
                 keywords: []
             })
@@ -433,15 +426,15 @@ describe("getSelectionKeywords", () => {
         const kwForest = keywordFixture("forest");
         const kwWildlife = keywordFixture("wildlife");
 
-        const img1 = assetFixture({
+        const img1 = createTestImageObject({
             uid: "img-1",
             keywords: [kwMountain, kwLake]
         });
-        const img2 = assetFixture({
+        const img2 = createTestImageObject({
             uid: "img-2",
             keywords: [kwForest, kwSunset]
         });
-        const img3 = assetFixture({
+        const img3 = createTestImageObject({
             uid: "img-3",
             keywords: [kwSunset, kwWildlife]
         });
@@ -457,15 +450,15 @@ describe("getSelectionKeywords", () => {
         const kwNature = keywordFixture("nature");
         const kwLandscape = keywordFixture("landscape");
 
-        const img1 = assetFixture({
+        const img1 = createTestImageObject({
             uid: "img-1",
             keywords: [kwNature, kwLandscape]
         });
-        const img2 = assetFixture({
+        const img2 = createTestImageObject({
             uid: "img-2",
             keywords: [kwNature]
         });
-        const img3 = assetFixture({
+        const img3 = createTestImageObject({
             uid: "img-3",
             keywords: [kwNature]
         });
@@ -477,11 +470,11 @@ describe("getSelectionKeywords", () => {
         const kwForest = keywordFixture("forest");
         const kwFog = keywordFixture("fog");
 
-        const withoutKeywords = assetFixture({
+        const withoutKeywords = createTestImageObject({
             uid: "img-empty",
             keywords: []
         });
-        const withKeywords = assetFixture({
+        const withKeywords = createTestImageObject({
             uid: "img-primary",
             keywords: [kwForest, kwFog]
         });
@@ -500,7 +493,7 @@ describe("getCommonValue", () => {
     });
 
     it("returns single item value and isMixed=false", () => {
-        const img = assetFixture({ uid: "one" });
+        const img = createTestImageObject({ uid: "one" });
         expect(getCommonValue([img], (i) => i.uid)).toEqual({
             isMixed: false,
             value: "one"
@@ -508,8 +501,8 @@ describe("getCommonValue", () => {
     });
 
     it("returns common value when all items have the same value", () => {
-        const img1 = assetFixture({ exif: { make: "Canon" } });
-        const img2 = assetFixture({ exif: { make: "Canon" } });
+        const img1 = createTestImageObject({ exif: createTestExif({ make: "Canon" }) });
+        const img2 = createTestImageObject({ exif: createTestExif({ make: "Canon" }) });
         expect(getCommonValue([img1, img2], (i) => i.exif?.make)).toEqual({
             isMixed: false,
             value: "Canon"
@@ -517,8 +510,8 @@ describe("getCommonValue", () => {
     });
 
     it("returns isMixed=true and value=undefined when values differ", () => {
-        const img1 = assetFixture({ exif: { make: "Canon" } });
-        const img2 = assetFixture({ exif: { make: "Nikon" } });
+        const img1 = createTestImageObject({ exif: createTestExif({ make: "Canon" }) });
+        const img2 = createTestImageObject({ exif: createTestExif({ make: "Nikon" }) });
         expect(getCommonValue([img1, img2], (i) => i.exif?.make)).toEqual({
             isMixed: true,
             value: undefined

@@ -5,9 +5,10 @@ import { generateRandomString } from "#lib/utils/misc.js";
 /**
  * Creates a random test user for testing purposes.
  *
+ * @param overrides - Optional field overrides for explicit assertions.
  * @returns A User object with random data.
  */
-export function createTestUser(): User {
+export function createTestUser(overrides: Partial<User> = {}): User {
     return {
         uid: generateRandomString(8),
         first_name: faker.person.firstName(),
@@ -16,16 +17,18 @@ export function createTestUser(): User {
         email: faker.internet.email(),
         role: Role.User,
         created_at: faker.date.past({ years: 2 }).toISOString(),
-        updated_at: faker.date.recent({ days: 60 }).toISOString()
+        updated_at: faker.date.recent({ days: 60 }).toISOString(),
+        ...overrides
     };
 }
 
 /**
  * Creates a random test EXIF object with realistic camera metadata.
  *
+ * @param overrides - Optional field overrides for explicit assertions.
  * @returns An ImageExif object with random data.
  */
-export function createTestExif(): ImageExif {
+export function createTestExif(overrides: Partial<ImageExif> = {}): ImageExif {
     const brands = [
         { make: "Sony", model: "ILCE-7RM5", lens: "FE 24-70mm F2.8 GM II" },
         { make: "Fujifilm", model: "X-T5", lens: "XF 33mm F1.4 R LM WR" },
@@ -33,6 +36,7 @@ export function createTestExif(): ImageExif {
         { make: "Nikon", model: "Z 8", lens: "NIKKOR Z 50mm f/1.2 S" },
         { make: "Leica", model: "M11", lens: "Summicron-M 35mm f/2 ASPH" }
     ];
+
     const camera = faker.helpers.arrayElement(brands);
     const dateTaken = faker.date.past({ years: 2 }).toISOString();
 
@@ -54,16 +58,18 @@ export function createTestExif(): ImageExif {
         modify_date: dateTaken,
         rating: String(faker.number.int({ min: 0, max: 5 })),
         orientation: "Horizontal (normal)",
-        software: `${camera.make} Firmware 2.0`
+        software: `${camera.make} Firmware 2.0`,
+        ...overrides
     };
 }
 
 /**
  * Creates a random test image object for testing purposes.
  *
+ * @param overrides - Optional field overrides for explicit assertions.
  * @returns An ImageAsset object with random data.
  */
-export function createTestImageObject(): ImageAsset {
+export function createTestImageObject(overrides: Partial<ImageAsset> = {}): ImageAsset {
     const randomImageNumber = Math.floor(Math.random() * 1000);
     const name = `${faker.word.adjective()} ${faker.word.noun()}`;
     const testUser = createTestUser();
@@ -117,16 +123,18 @@ export function createTestImageObject(): ImageAsset {
             thumbnail: `https://picsum.photos/400/300?random=${randomImageNumber}`,
             preview: `https://picsum.photos/800/600?random=${randomImageNumber}`,
             raw: `https://picsum.photos/1920/1080?random=${randomImageNumber}`
-        }
+        },
+        ...overrides
     };
 }
 
 /**
  * Creates a new test collection with some random data.
  *
+ * @param overrides - Optional field overrides for explicit assertions.
  * @returns A Collection object with random data.
  */
-export function createTestCollection(): Collection {
+export function createTestCollection(overrides: Partial<Collection> = {}): Collection {
     const testUser = createTestUser();
 
     return {
@@ -144,6 +152,7 @@ export function createTestCollection(): Collection {
         updated_at: faker.date.recent({ days: 30 }).toISOString(),
         image_count: Math.floor(Math.random() * 400) + 50,
         thumbnail: createTestImageObject(),
-        favourited: faker.datatype.boolean()
+        favourited: faker.datatype.boolean(),
+        ...overrides
     };
 }

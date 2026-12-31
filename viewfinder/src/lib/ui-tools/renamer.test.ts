@@ -1,6 +1,6 @@
-import type { ImageAsset } from "@viz/api";
 import { DateTime } from "luxon";
 import { describe, expect, it } from "vitest";
+import { createTestExif, createTestImageObject } from "#lib/data/test.js";
 import {
     buildRenameContext,
     getFilenameBasenameAndExtension,
@@ -83,21 +83,22 @@ describe("renamer.ts utils", () => {
     });
 
     describe("buildRenameContext", () => {
-        const mockAsset: ImageAsset = {
-            id: "1",
+        const mockAsset = createTestImageObject({
+            uid: "1",
             name: "test-image.jpg",
             created_at: "2026-06-20T12:00:00Z",
             taken_at: "2026-06-20T12:00:00Z",
             image_metadata: {
+                file_name: "Original Name/With Slashes.JPG",
                 original_file_name: "Original Name/With Slashes.JPG",
-                file_name: "Original Name/With Slashes.JPG"
+                file_type: "jpg",
+                color_space: "sRGB",
+                file_modified_at: "2026-06-20T12:00:00Z",
+                file_created_at: "2026-06-20T12:00:00Z",
+                checksum: "checksum"
             },
-            exif: {
-                make: "Fujifilm",
-                model: "X-T5",
-                lens_model: "XF 35mm f/2.0"
-            }
-        } as any;
+            exif: createTestExif({ make: "Fujifilm", model: "X-T5", lens_model: "XF 35mm f/2.0" })
+        });
 
         it("constructs proper context with defaults", () => {
             const ctx = buildRenameContext(mockAsset, 0);
@@ -126,20 +127,22 @@ describe("renamer.ts utils", () => {
     });
 
     describe("renderRenameTemplate & safeRenderRenameTemplate", () => {
-        const mockAsset: ImageAsset = {
-            id: "2",
+        const mockAsset = createTestImageObject({
+            uid: "2",
             name: "partytime.jpg",
             created_at: "2026-06-20T12:30:00Z",
             taken_at: "2026-06-20T12:30:00Z",
             image_metadata: {
-                original_file_name: "partytime.jpg"
+                file_name: "partytime.jpg",
+                original_file_name: "partytime.jpg",
+                file_type: "jpg",
+                color_space: "sRGB",
+                file_modified_at: "2026-06-20T12:30:00Z",
+                file_created_at: "2026-06-20T12:30:00Z",
+                checksum: "checksum"
             },
-            exif: {
-                make: "Fujifilm",
-                model: "X-T5",
-                lens_model: "XF 35mm F2"
-            }
-        } as any;
+            exif: createTestExif({ make: "Fujifilm", model: "X-T5", lens_model: "XF 35mm F2" })
+        });
 
         it("correctly compiles and renders Handlebars templates", () => {
             const template = "{{y}}-{{MM}}-{{dd}}_{{customName}}_{{seq}}";

@@ -1,5 +1,6 @@
 import type { ImageAsset } from "@viz/api";
 import { describe, expect, it, vi } from "vitest";
+import { createTestImageObject } from "#lib/data/test.js";
 import { ImageLoader } from "./image-loader.svelte";
 
 describe("ImageLoader", () => {
@@ -26,7 +27,7 @@ describe("ImageLoader", () => {
             resetZoom: () => void;
             updateImageDimensions: () => void;
         } = {
-            lightboxImage: overrides.lightboxImage ?? ({ uid: "img-123" } as ImageAsset),
+            lightboxImage: overrides.lightboxImage ?? createTestImageObject({ uid: "img-123" }),
             overriddenImages: overrides.overriddenImages ?? {},
             isCropping: overrides.isCropping ?? false,
             currentZoom: overrides.currentZoom ?? 1.0,
@@ -61,7 +62,7 @@ describe("ImageLoader", () => {
 
     it("resolves displayURL with appropriate priority", () => {
         const { deps, state } = createMockDeps({
-            lightboxImage: { uid: "img-1" } as ImageAsset,
+            lightboxImage: createTestImageObject({ uid: "img-1" }),
             overriddenImages: { "img-1": "/overridden-preview.jpg" },
             isCropping: false,
             imageToLoad: "/default-image.jpg"
@@ -96,7 +97,7 @@ describe("ImageLoader", () => {
 
     it("resets state and initializes fetch timing", () => {
         const { deps } = createMockDeps({
-            lightboxImage: { uid: "img-reset" } as ImageAsset,
+            lightboxImage: createTestImageObject({ uid: "img-reset" }),
             imageToLoad: "/image-reset.jpg"
         });
 
@@ -125,7 +126,7 @@ describe("ImageLoader", () => {
 
     it("handles load lifecycle and only resets zoom when image UID changes", () => {
         const { deps, state } = createMockDeps({
-            lightboxImage: { uid: "img-alpha" } as ImageAsset
+            lightboxImage: createTestImageObject({ uid: "img-alpha" })
         });
 
         const loader = new ImageLoader(deps);
@@ -150,7 +151,7 @@ describe("ImageLoader", () => {
         expect(state.updateImageDimensions).toHaveBeenCalledTimes(2);
 
         // Switching image UID to img-beta -> should reset zoom on next load
-        state.lightboxImage = { uid: "img-beta" } as ImageAsset;
+        state.lightboxImage = createTestImageObject({ uid: "img-beta" });
         loader.reset("img-beta");
         loader.handleLoad(1920, 1080);
 
