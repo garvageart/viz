@@ -5,6 +5,23 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.39.0] - 2026-12-31
+
+- chore: update icons (312614c6)
+- chore: format files (31b15010)
+- fix(viewfinder): allow empty-space OS file drops on photos route (1b1424fc)
+- test(e2e): isolate superadmin setup security test and force-delete test users (e1eb3dec)
+- test(viewfinder): support partial overrides in test factories and adopt across unit tests (7e12a7cb)
+- feat(viewfinder): add CurrentUserService for reactive user state (bced2b53)
+- fix(viewfinder): sign single-image download requests in image menu (673d7a05)
+- fix(viewfinder): refine UI card styles, AssetImage default, and InputNumber bounds (92c5b071)
+- feat(viewfinder): add filmstrip card variant toggle and improve scrolling (323c5fa6)
+- feat(viewfinder): redesign admin jobs dashboard into dedicated routes (ac953c26)
+- chore(viewfinder): update material-symbols and regenerate icons (6ae4f72e)
+- chore(jobs): standardize worker definition descriptions (92dcc0dd)
+- refactor(images): replace libvips.Ptr calls with builtin new (4f7b48cb)
+- feat(api): add updated_at to WorkerJob and upgrade oapi-codegen (5f43b848)
+
 ## [0.38.0] - 2026-11-20
 
 - chore(images): upgrade libvips bindings and adapt to vipsgen v2 (70495198)
