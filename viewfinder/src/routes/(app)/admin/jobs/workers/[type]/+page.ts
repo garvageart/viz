@@ -9,6 +9,6 @@ export const load: PageLoad = async ({ params, parent }) => {
 
     return {
         name,
-        type: jobsService.getJobType(name),
+        type: jobsService.getJobType(name)
     };
 };

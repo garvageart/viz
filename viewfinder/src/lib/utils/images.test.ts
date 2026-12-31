@@ -260,7 +260,10 @@ describe("ImageTransform", () => {
     });
 
     it("does not accept numeric boolean query values", () => {
-        const transform = ImageTransform.parse(createTestImageObject(), "/images/abc/file?includeLocation=1&embed_metadata=1");
+        const transform = ImageTransform.parse(
+            createTestImageObject(),
+            "/images/abc/file?includeLocation=1&embed_metadata=1"
+        );
 
         expect(transform.includeLocation).toBe(false);
         expect(transform.metadata).toBe("all");
@@ -288,7 +291,9 @@ describe("getImageLabel & getLabelColor", () => {
     });
 
     it("returns null when there is no label or no image", () => {
-        const noLabel = createTestImageObject({ image_metadata: { ...createTestImageObject().image_metadata, label: null } });
+        const noLabel = createTestImageObject({
+            image_metadata: { ...createTestImageObject().image_metadata, label: null }
+        });
         expect(getImageLabel(noLabel)).toBeNull();
         expect(getImageLabel(null)).toBeNull();
         expect(getImageLabel(undefined)).toBeNull();
@@ -346,7 +351,9 @@ describe("getThumbhashURL", () => {
     it("returns undefined for an invalid base64 thumbhash", () => {
         const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
         try {
-            const asset = createTestImageObject({ image_metadata: { ...createTestImageObject().image_metadata, thumbhash: "!!!" } });
+            const asset = createTestImageObject({
+                image_metadata: { ...createTestImageObject().image_metadata, thumbhash: "!!!" }
+            });
             expect(getThumbhashURL(asset)).toBeUndefined();
         } finally {
             warn.mockRestore();
@@ -357,7 +364,9 @@ describe("getThumbhashURL", () => {
         const rgba = new Uint8Array(16 * 16 * 4).fill(255);
         const hash = rgbaToThumbHash(16, 16, rgba);
         const b64 = btoa(String.fromCharCode(...hash));
-        const asset = createTestImageObject({ image_metadata: { ...createTestImageObject().image_metadata, thumbhash: b64 } });
+        const asset = createTestImageObject({
+            image_metadata: { ...createTestImageObject().image_metadata, thumbhash: b64 }
+        });
         expect(getThumbhashURL(asset)).toMatch(/^data:image\//);
     });
 });

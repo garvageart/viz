@@ -318,12 +318,7 @@
     />
 {/snippet}
 
-<DragAndDropUpload
-    {scopeId}
-    {selectionScope}
-    showCollectionCreateBox={true}
-    onUploadSuccess={scheduleAddImages}
-/>
+<DragAndDropUpload {scopeId} {selectionScope} showCollectionCreateBox={true} onUploadSuccess={scheduleAddImages} />
 
 <!-- TODO: Replace with graphic -->
 {#snippet noAssetsSnippet()}

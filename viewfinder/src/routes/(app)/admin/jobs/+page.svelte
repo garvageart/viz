@@ -16,10 +16,7 @@
     }
 </script>
 
-<JobsPageShell
-    heading="Jobs"
-    description="Monitor job execution, inspect failures, and configure workers"
->
+<JobsPageShell heading="Jobs" description="Monitor job execution, inspect failures, and configure workers">
     {#snippet headerActions()}
         <Button href="/admin/jobs/new" iconName="add" variant="primary" size="small">Enqueue</Button>
     {/snippet}

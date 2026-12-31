@@ -139,9 +139,7 @@
 {/snippet}
 
 {#snippet registryEmpty()}
-    <div class="empty-state" role="status">
-        No registered workers were returned by the API
-    </div>
+    <div class="empty-state" role="status">No registered workers were returned by the API</div>
 {/snippet}
 
 <Table

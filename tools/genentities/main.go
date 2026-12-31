@@ -403,7 +403,7 @@ func populateEntityFields(dtoPath string, entities []EntityConfig) ([]EntityConf
 			if isBasic(t.Name) {
 				return t.Name, true
 			}
-			
+
 			if t.Name == "Time" {
 				return "time.Time", true
 			}

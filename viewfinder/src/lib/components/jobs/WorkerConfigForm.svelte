@@ -6,12 +6,7 @@
     import Button from "#lib/components/ui/Button.svelte";
     import Checkbox from "#lib/components/ui/Checkbox.svelte";
     import InputNumber from "#lib/components/ui/InputNumber.svelte";
-    import {
-        DEFAULT_JOB_LIMIT,
-        type JobListQuery,
-        buildJobListHref,
-        capabilityLabel,
-    } from "#lib/jobs/utils.js";
+    import { DEFAULT_JOB_LIMIT, type JobListQuery, buildJobListHref, capabilityLabel } from "#lib/jobs/utils.js";
     import { jobsService } from "#lib/services/jobs.svelte.js";
 
     interface Props {
@@ -69,7 +64,7 @@
         if (saveState !== "saving") {
             saveState = "dirty";
         }
-        
+
         saveError = null;
         validationErrors = [];
     }
