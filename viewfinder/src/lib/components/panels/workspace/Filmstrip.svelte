@@ -1,14 +1,15 @@
 <script lang="ts">
     import { type ImageAsset, getAssetImagePath, listCollectionImages } from "@viz/api";
     import { lightboxManager } from "#lib/components/lightbox/lightbox-manager.svelte.js";
-    import AssetImage from "#lib/components/ui/AssetImage.svelte";
-    // import ImageCard from "#lib/components/ui/ImageCard.svelte";
+    import Button from "#lib/components/ui/Button.svelte";
+    import ImageCard from "#lib/components/ui/ImageCard.svelte";
     import ImageLightbox from "#lib/components/ui/ImageLightbox.svelte";
     import MaterialIcon from "#lib/components/ui/MaterialIcon.svelte";
     import { VizMimeTypes } from "#lib/constants.js";
     import { contextMenu } from "#lib/context-menu/index.js";
     import { createImageMenu } from "#lib/context-menu/menus/images.js";
     import { draggable } from "#lib/drag-drop/directives.svelte.js";
+    import { settings } from "#lib/settings/client/settings.svelte.ts";
     import {
         type CollectionUIDSelectionScope,
         SelectionScopeNames,
@@ -56,7 +57,6 @@
     let filmstripImages = $derived((targetScope?.source ?? []).filter(isAssetImage));
 
     let activeItem = $derived(isAssetImage(targetScope?.active) ? targetScope.active : undefined);
-    let activeItemIndex = $derived(filmstripImages.findIndex((img) => img.uid === activeItem?.uid));
     let selectedItems = $derived(
         targetScope && targetScope.size > 1
             ? targetScope.selectedItems.filter(isAssetImage)
@@ -196,6 +196,7 @@
 
     let containerRef = $state<HTMLElement>();
     let orientation = $state<"horizontal" | "vertical">("horizontal");
+    let containerReady = $state(false);
 
     function handleWheel(e: WheelEvent) {
         if (orientation === "horizontal" && e.deltaY !== 0) {
@@ -206,46 +207,46 @@
         }
     }
 
-    let itemRefs: (HTMLElement | null)[] = $state([]);
+    function observeContainer(element: HTMLElement) {
+        const observer = new ResizeObserver((entries) => {
+            for (const entry of entries) {
+                const { width, height } = entry.contentRect;
 
-    $effect(() => {
-        if (containerRef) {
-            const observer = new ResizeObserver((entries) => {
-                for (const entry of entries) {
-                    const { width, height } = entry.contentRect;
-                    orientation = width > height ? "horizontal" : "vertical";
-                }
-            });
-            observer.observe(containerRef);
-            return () => observer.disconnect();
-        }
-    });
-
-    $effect(() => {
-        if (activeItemIndex === -1) {
-            return;
-        }
-
-        const el = itemRefs[activeItemIndex];
-        if (!el) {
-            return;
-        }
-
-        el.scrollIntoView({
-            behavior: "instant",
-            inline: "center",
-            block: "center"
+                orientation = width > height ? "horizontal" : "vertical";
+                containerReady = width > 0 && height > 0;
+            }
         });
 
-        if (document.activeElement && containerRef?.contains(document.activeElement)) {
-            el.focus();
-        }
-    });
+        observer.observe(element);
 
-    let firstSelectedImage = $derived(targetScope?.active ?? targetScope?.selectedItems[0]);
+        return () => observer.disconnect();
+    }
 
-    function openLightbox(asset?: ImageAsset) {
-        const target = asset ?? firstSelectedImage;
+    function revealActiveItem(isActive: boolean) {
+        return (element: HTMLButtonElement) => {
+            // The attachment runs on mount, but the scroll container has not been
+            // measured yet at that point. Re-run once the ResizeObserver reports a
+            // usable size so the active item is actually scrolled into view.
+            if (!isActive || !containerReady) {
+                return;
+            }
+
+            const isHorizontal = orientation === "horizontal";
+
+            element.scrollIntoView({
+                behavior: "instant",
+                inline: isHorizontal ? "center" : "nearest",
+                block: isHorizontal ? "nearest" : "center"
+            });
+
+            if (document.activeElement && containerRef?.contains(document.activeElement)) {
+                element.focus();
+            }
+        };
+    }
+
+    function openLightbox(asset: ImageAsset) {
+        const target = asset;
         if (!target) {
             return;
         }
@@ -262,80 +263,133 @@
             }
         );
     }
+
+    function toggleCardVariant() {
+        if (settings.data.filmstrip.card === "mini") {
+            settings.data.filmstrip.card = "simple";
+        } else {
+            settings.data.filmstrip.card = "mini";
+        }
+    }
 </script>
 
-<nav class="filmstrip-container {orientation}" aria-label="Filmstrip" onwheel={handleWheel} bind:this={containerRef}>
-    {#if filmstripImages.length === 0}
-        <div class="empty-state">
-            <div class="empty-icon-wrapper">
-                <MaterialIcon iconName="broken_image" size="2rem" />
-            </div>
-            <div class="empty-text-wrapper">
-                <span class="empty-title">No assets in this view</span>
-                <span class="empty-subtitle">Select a folder or collection to view assets</span>
+<nav
+    class="filmstrip-container {orientation}"
+    aria-label="Filmstrip"
+    bind:this={containerRef}
+    onwheel={handleWheel}
+    {@attach observeContainer}
+>
+    <div class="filmstrip-track {orientation}">
+        <div class="filmstrip-contents {orientation}">
+            {#if filmstripImages.length === 0}
+                <div class="empty-state">
+                    <div class="empty-icon-wrapper">
+                        <MaterialIcon iconName="broken_image" size="2rem" />
+                    </div>
+                    <div class="empty-text-wrapper">
+                        <span class="empty-title">No assets in this view</span>
+                        <span class="empty-subtitle">Select a folder or collection to view assets</span>
+                    </div>
+                </div>
+            {:else}
+                {#each filmstripImages as image (image.uid)}
+                    {@const isActive = activeItem?.uid === image.uid}
+                    {@const isSelected = selectedItems.includes(image)}
+                    <button
+                        class="filmstrip-item"
+                        class:active={isActive}
+                        class:selected={isSelected}
+                        data-entity-id={image.uid}
+                        {@attach revealActiveItem(isActive)}
+                        use:draggable={{
+                            items: () => {
+                                if (!targetScope.has(image)) {
+                                    selectionManager.setActive(targetScope.id);
+                                    targetScope?.select(image);
+                                }
+
+                                const uids = selectedItems?.map((i) => i.uid) ?? [image.uid];
+                                const count = uids.length;
+                                return [
+                                    {
+                                        mimeType: VizMimeTypes.IMAGE_UIDS,
+                                        payload: uids,
+                                        label: count > 1 ? `${count} photos` : image.name,
+                                        thumbnailUrl: getAssetImagePath(image, "thumbnail")
+                                    }
+                                ];
+                            }
+                        }}
+                        oncontextmenu={(e) => handleContextMenu(e, image)}
+                        onclick={(e) => handleImageClick(image, e)}
+                        ondblclick={() => openLightbox(image)}
+                        onkeydown={(e) => handleItemKeydown(e, image)}
+                        aria-pressed={isSelected}
+                        aria-label={`Select image ${image.name}`}
+                    >
+                        <ImageCard
+                            asset={image}
+                            variant={settings.data.filmstrip.card}
+                            objectFit="contain"
+                            resolution="thumbnail"
+                        />
+                    </button>
+                {/each}
+            {/if}
+        </div>
+        <div class="filmstrip-footer">
+            <div class="filmstrip-footer-content">
+                <Button iconName="cards_stack" size="small" title="Toggle Card" onclick={toggleCardVariant} />
             </div>
         </div>
-    {:else}
-        {#each filmstripImages as image, i (image.uid)}
-            {@const isActive = activeItem?.uid === image.uid}
-            {@const isSelected = selectedItems.includes(image)}
-            <button
-                class="filmstrip-item"
-                class:active={isActive}
-                class:selected={isSelected}
-                data-entity-id={image.uid}
-                use:draggable={{
-                    items: () => {
-                        if (!targetScope.has(image)) {
-                            selectionManager.setActive(targetScope.id);
-                            targetScope?.select(image);
-                        }
-
-                        const uids = selectedItems?.map((i) => i.uid) ?? [image.uid];
-                        const count = uids.length;
-                        return [
-                            {
-                                mimeType: VizMimeTypes.IMAGE_UIDS,
-                                payload: uids,
-                                label: count > 1 ? `${count} photos` : image.name,
-                                thumbnailUrl: getAssetImagePath(image, "thumbnail")
-                            }
-                        ];
-                    }
-                }}
-                oncontextmenu={(e) => handleContextMenu(e, image)}
-                onclick={(e) => handleImageClick(image, e)}
-                ondblclick={() => openLightbox(image)}
-                onkeydown={(e) => handleItemKeydown(e, image)}
-                aria-pressed={isSelected}
-                aria-label={`Select image ${image.name}`}
-                bind:this={itemRefs[i]}
-            >
-                <!-- {#if display === "card"}
-                    <ImageCard asset={image} variant="mini" objectFit="contain" resolution="thumbnail" />
-                {:else} -->
-                <AssetImage asset={image} />
-                <!-- {/if} -->
-            </button>
-        {/each}
-    {/if}
+    </div>
 </nav>
 
 <style lang="scss">
     .filmstrip-container {
+        height: 100%;
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+
+        &.horizontal {
+            overflow-x: auto;
+            overflow-y: hidden;
+        }
+
+        &.vertical {
+            overflow-x: hidden;
+            overflow-y: auto;
+        }
+    }
+
+    .filmstrip-track {
+        display: flex;
+        flex-direction: column;
+        box-sizing: border-box;
+
+        &.horizontal {
+            width: max-content;
+            min-width: 100%;
+            height: 100%;
+        }
+
+        &.vertical {
+            width: 100%;
+            min-height: 100%;
+        }
+    }
+
+    .filmstrip-contents {
         display: flex;
         gap: var(--viz-spacing-sm);
         padding: var(--viz-spacing-sm);
         align-items: center;
         box-sizing: border-box;
-        width: 100%;
-        height: 100%;
-
-        &:focus,
-        &:focus-visible {
-            outline: none;
-            box-shadow: none;
-        }
+        flex: 1;
+        min-width: 0;
+        min-height: 0;
 
         .filmstrip-item {
             height: 100%;
@@ -343,8 +397,6 @@
 
         &.horizontal {
             flex-direction: row;
-            overflow-x: auto;
-            overflow-y: hidden;
 
             .filmstrip-item {
                 min-width: 12rem;
@@ -364,8 +416,7 @@
 
         &.vertical {
             flex-direction: column;
-            overflow-x: hidden;
-            overflow-y: auto;
+            flex: 1 0 auto;
 
             .filmstrip-item {
                 width: 100%;
@@ -382,6 +433,21 @@
                     text-align: center;
                 }
             }
+        }
+    }
+
+    .filmstrip-footer {
+        position: sticky;
+        bottom: 0;
+        box-sizing: border-box;
+        background-color: var(--viz-surface-panel);
+        padding: var(--viz-spacing-sm);
+        border-block: var(--viz-border-thin);
+
+        .filmstrip-footer-content {
+            position: sticky;
+            left: var(--viz-spacing-sm);
+            width: max-content;
         }
     }
 
@@ -439,7 +505,6 @@
             border-color 0.1s ease;
         flex-shrink: 0;
         box-sizing: border-box;
-        border: var(--viz-border-thin);
 
         &:focus,
         &:focus-visible {
@@ -447,20 +512,14 @@
             box-shadow: none;
         }
 
-        &:hover {
-            border-color: var(--viz-primary);
-        }
-
         &.active {
             box-shadow: 0 0 0 2px var(--viz-primary);
-            z-index: 2;
             outline: none;
         }
 
         &.selected:not(.active) {
             background-color: #1a1a1a;
             box-shadow: 0 0 0 1px var(--viz-primary);
-            z-index: 1;
         }
     }
 </style>

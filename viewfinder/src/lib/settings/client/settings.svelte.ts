@@ -2,6 +2,7 @@ import type {
     DownloadScopeSettings,
     ExportScopeSettings,
     FavouritesScopeSettings,
+    FilmstripSettings,
     ImageGridSettings,
     ImageLightboxScopeSettings,
     SortScopeSettings,
@@ -15,6 +16,7 @@ export interface AppSettings {
     upload: UploadScopeSettings;
     download: DownloadScopeSettings;
     imageLightbox: ImageLightboxScopeSettings;
+    filmstrip: FilmstripSettings;
     export: ExportScopeSettings;
     favourites: FavouritesScopeSettings;
     grid: ImageGridSettings;
@@ -55,6 +57,9 @@ export const DEFAULT_SETTINGS: AppSettings = {
     },
     grid: {
         showInfo: true
+    },
+    filmstrip: {
+        card: "simple"
     },
     export: {
         panel: {
