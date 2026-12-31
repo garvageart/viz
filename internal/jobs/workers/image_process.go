@@ -221,7 +221,7 @@ func ImageProcessDefinition(db *gorm.DB, wsBroker *libhttp.WSBroker) jobs.Defini
 	return jobs.Definition{
 		Name:               dto.ImageProcess,
 		DisplayName:        "Image Processing",
-		Description:        "Generate thumbhash data and permanent thumbnail and preview derivatives.",
+		Description:        "Generate thumbhash data, thumbnails and previews",
 		Payload:            &ImageProcessJob{},
 		DefaultConcurrency: 5,
 		MaxConcurrency:     15,

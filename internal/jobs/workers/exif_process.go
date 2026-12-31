@@ -280,7 +280,7 @@ func ExifProcessDefinition(db *gorm.DB, wsBroker *libhttp.WSBroker) jobs.Definit
 	return jobs.Definition{
 		Name:               dto.ExifProcess,
 		DisplayName:        "EXIF Processing",
-		Description:        "Extract EXIF metadata from original images and update the library index.",
+		Description:        "Extract EXIF metadata from original images and update the library index",
 		Payload:            &ExifProcessPayload{},
 		DefaultConcurrency: 2,
 		MaxConcurrency:     10,

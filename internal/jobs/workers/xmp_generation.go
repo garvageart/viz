@@ -169,7 +169,7 @@ func XMPGenerationDefinition(db *gorm.DB, ws *libhttp.WSBroker, logger *slog.Log
 	return jobs.Definition{
 		Name:               dto.XmpGeneration,
 		DisplayName:        "XMP Sidecar Generation",
-		Description:        "Generate XMP sidecar files for images in the library.",
+		Description:        "Generate XMP sidecar files for images in the library",
 		Payload:            &XMPGenerationPayload{},
 		DefaultConcurrency: 2,
 		MaxConcurrency:     10,
