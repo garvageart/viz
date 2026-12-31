@@ -403,9 +403,16 @@ func populateEntityFields(dtoPath string, entities []EntityConfig) ([]EntityConf
 			if isBasic(t.Name) {
 				return t.Name, true
 			}
+			
 			if t.Name == "Time" {
 				return "time.Time", true
 			}
+
+			// Go builtins must not be qualified with the dto package prefix.
+			if t.Name == "any" || t.Name == "error" || t.Name == "byte" || t.Name == "rune" {
+				return t.Name, false
+			}
+
 			return "dto." + t.Name, false
 		case *ast.StarExpr:
 			inner, s := renderType(t.X)

@@ -976,6 +976,8 @@ type WorkerJob struct {
 
 func (e WorkerJob) DTO() dto.WorkerJob {
 	return dto.WorkerJob{
+		CreatedAt:   e.CreatedAt,
+		UpdatedAt:   e.UpdatedAt,
 		Attempts:    e.Attempts,
 		CompletedAt: e.CompletedAt,
 		Data:        e.Data,
@@ -991,6 +993,8 @@ func (e WorkerJob) DTO() dto.WorkerJob {
 
 func WorkerJobFromDTO(d dto.WorkerJob) WorkerJob {
 	return WorkerJob{
+		CreatedAt:   d.CreatedAt,
+		UpdatedAt:   d.UpdatedAt,
 		Attempts:    d.Attempts,
 		CompletedAt: d.CompletedAt,
 		Data:        d.Data,

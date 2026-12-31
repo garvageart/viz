@@ -994,6 +994,8 @@ export type WorkerJob = {
     attempts?: number;
     max_attempts?: number;
     created_at: string;
+    /** When the job record was last updated */
+    updated_at: string;
     started_at?: string | null;
     completed_at?: string | null;
 };

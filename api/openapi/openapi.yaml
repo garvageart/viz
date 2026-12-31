@@ -4084,6 +4084,10 @@ components:
                 created_at:
                     type: string
                     format: date-time
+                updated_at:
+                    type: string
+                    format: date-time
+                    description: When the job record was last updated
                 started_at:
                     type: string
                     format: date-time
@@ -4092,7 +4096,7 @@ components:
                     type: string
                     format: date-time
                     nullable: true
-            required: [uid, type, status, source, created_at]
+            required: [uid, type, status, source, created_at, updated_at]
 
         JobListResponse:
             type: object
