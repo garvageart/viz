@@ -23,7 +23,8 @@
         "test:e2e:prod": "PLAYWRIGHT_PREVIEW=1 playwright test --reporter=list",
         "test:e2e:prod-build": "pnpm build && PLAYWRIGHT_PREVIEW=1 playwright test --reporter=list",
         "format": "prettier --cache --log-level warn --config .prettierrc --ignore-path .prettierignore --write .",
-        "format:check": "prettier --cache --log-level warn --config .prettierrc --ignore-path .prettierignore --check ."
+        "format:check": "prettier --cache --log-level warn --config .prettierrc --ignore-path .prettierignore --check .",
+        "update:icons": "pnpm update material-symbols --latest pnpm && generate:icons --update-types"
     },
     "devDependencies": {
         "@faker-js/faker": "^10.6.0",
@@ -42,7 +43,7 @@
         "dotenv": "^18.0.4",
         "fake-indexeddb": "^6.2.5",
         "happy-dom": "^21.0.4",
-        "material-symbols": "^0.48.3",
+        "material-symbols": "^0.49.0",
         "oazapfts": "^7.5.0",
         "openapi-typescript": "^7.13.0",
         "sass": "^1.105.0",
