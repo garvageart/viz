@@ -1,7 +1,13 @@
 import { test as teardown } from "@playwright/test";
 import fs from "fs";
 import path from "path";
-import { cleanupTestCollections, cleanupTestKeywords, cleanupTestPhotos } from "./helpers";
+import {
+    cleanupSecurityTestUsers,
+    cleanupTestCollections,
+    cleanupTestKeywords,
+    cleanupTestPhotos,
+    getPlaywrightBaseURL
+} from "./helpers";
 
 teardown("cleanup test images, collections, and keywords", async ({ playwright }) => {
     const userAuthPath = path.join(process.cwd(), "e2e/.auth/user.json");
@@ -12,6 +18,7 @@ teardown("cleanup test images, collections, and keywords", async ({ playwright }
     }
 
     const request = await playwright.request.newContext({
+        baseURL: getPlaywrightBaseURL(),
         storageState: userAuthPath
     });
 
@@ -21,6 +28,9 @@ teardown("cleanup test images, collections, and keywords", async ({ playwright }
 
         console.log("Running teardown: cleaning up test keywords...");
         await cleanupTestKeywords(request);
+
+        console.log("Running teardown: cleaning up security test users...");
+        await cleanupSecurityTestUsers(request);
 
         if (fs.existsSync(testImagesPath)) {
             const raw = fs.readFileSync(testImagesPath, "utf-8");

@@ -3,6 +3,7 @@ import {
     type CollectionListResponse,
     type Keyword,
     type KeywordListResponse,
+    type User,
     defaults,
     deleteImagesBulk
 } from "@viz/api";
@@ -14,9 +15,7 @@ import path from "path";
  * Called once from auth.setup.ts before all tests run.
  */
 export function configureApiClient() {
-    const port = process.env.PLAYWRIGHT_PREVIEW ? 7778 : 7777;
-    const baseUrl = process.env.PLAYWRIGHT_TEST_BASE_URL || `http://localhost:${port}`;
-    defaults.baseUrl = `${baseUrl}/api`;
+    defaults.baseUrl = `${getPlaywrightBaseURL()}/api`;
 }
 
 /**
@@ -147,6 +146,58 @@ export function getTestUploadedImageUids(): string[] {
         }
     }
     return [];
+}
+
+/**
+ * Returns the base URL used by the Playwright test server.
+ */
+export function getPlaywrightBaseURL(): string {
+    return process.env.PLAYWRIGHT_TEST_BASE_URL || `http://localhost:${process.env.PLAYWRIGHT_PREVIEW ? 7778 : 7777}`;
+}
+
+/**
+ * Returns the saved admin auth state path used by the e2e setup project.
+ */
+export function getAdminAuthPath(): string {
+    return path.join(process.cwd(), "e2e/.auth/user.json");
+}
+
+/**
+ * Permanently deletes a user. The admin delete endpoint soft deletes by default.
+ */
+export async function forceDeleteUser(request: APIRequestContext, uid: string): Promise<void> {
+    const response = await request.delete(`/api/admin/users/${uid}`, {
+        data: { force: true }
+    });
+
+    if (!response.ok() && response.status() !== 404) {
+        throw new Error(`Failed to force delete user ${uid}: ${response.status()} ${response.statusText()}`);
+    }
+}
+
+/**
+ * Force deletes superadmins created by the setup-token security test, including
+ * leftovers from runs where cleanup could not authenticate as the e2e admin.
+ */
+export async function cleanupSecurityTestUsers(request: APIRequestContext): Promise<void> {
+    const response = await request.get("/api/admin/users");
+    if (!response.ok()) {
+        throw new Error(`Failed to list users for cleanup: ${response.status()} ${response.statusText()}`);
+    }
+
+    const users = (await response.json()) as User[];
+    const meResponse = await request.get("/api/users/me");
+    const me = meResponse.ok() ? ((await meResponse.json()) as User) : null;
+
+    for (const user of users) {
+        const isSecurityTestUser = user.name === "SecurityTest" || user.email.startsWith("security_test_");
+        if (!isSecurityTestUser || user.uid === me?.uid) {
+            continue;
+        }
+
+        console.log(`Cleaning up leftover E2E security test user: ${user.email} (${user.uid})`);
+        await forceDeleteUser(request, user.uid);
+    }
 }
 
 /**

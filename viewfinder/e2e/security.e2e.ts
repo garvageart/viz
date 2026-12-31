@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { getSystemStatus, getUserByUid, login } from "@viz/api";
-import { configureApiClient } from "./helpers";
+import { configureApiClient, forceDeleteUser, getAdminAuthPath, getPlaywrightBaseURL } from "./helpers";
 
 configureApiClient();
 
@@ -32,28 +32,48 @@ test.describe("Security: Unauthenticated user profile", () => {
 
 test.describe("Security: Setup response omits session token", () => {
     // No generated function for POST /api/setup/superadmin — special case.
-    test("POST /api/setup/superadmin does not return sessionToken", async ({ request }) => {
-        const response = await request.post("/api/setup/superadmin", {
-            data: {
-                name: "SecurityTest",
-                email: `security_test_${Date.now()}@test.local`,
-                password: "TestPassword123!"
-            }
-        });
+    test("POST /api/setup/superadmin does not return sessionToken", async ({ playwright }) => {
+        // The setup endpoint signs the new user in, so keep it in an unauthenticated
+        // context and clean up with a separate admin context loaded from setup state.
+        const baseURL = getPlaywrightBaseURL();
+        const setupRequest = await playwright.request.newContext({ baseURL });
 
-        if (response.status() === 201) {
-            const body = await response.json();
+        try {
+            const adminRequest = await playwright.request.newContext({
+                baseURL,
+                storageState: getAdminAuthPath()
+            });
+
             try {
-                expect(body).not.toHaveProperty("sessionToken");
-                expect(body).toHaveProperty("user");
-                expect(body).toHaveProperty("message");
-            } finally {
-                if (body?.user?.uid) {
-                    await request.delete(`/api/admin/users/${body.user.uid}`, {
-                        data: { force: true }
-                    });
+                const response = await setupRequest.post("/api/setup/superadmin", {
+                    data: {
+                        name: "SecurityTest",
+                        email: `security_test_${Date.now()}@test.local`,
+                        password: "TestPassword123!"
+                    }
+                });
+
+                if (response.status() !== 201) {
+                    return;
                 }
+
+                const body = await response.json();
+                const createdUserUid = typeof body?.user?.uid === "string" ? body.user.uid : undefined;
+
+                try {
+                    expect(body).not.toHaveProperty("sessionToken");
+                    expect(body).toHaveProperty("user");
+                    expect(body).toHaveProperty("message");
+                } finally {
+                    if (createdUserUid) {
+                        await forceDeleteUser(adminRequest, createdUserUid);
+                    }
+                }
+            } finally {
+                await adminRequest.dispose();
             }
+        } finally {
+            await setupRequest.dispose();
         }
     });
 });
