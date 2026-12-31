@@ -208,7 +208,7 @@
     .coll-card {
         min-width: 100%;
         max-width: 100%;
-        height: auto;
+        height: 100%;
         background-color: var(--viz-surface-card);
         border: 1px solid var(--viz-border-subtle);
         border-radius: var(--viz-border-radius-md);
@@ -252,7 +252,7 @@
 
     .image-container {
         position: relative;
-        height: 15rem;
+        height: 75%;
         background-color: var(--viz-surface-panel);
         overflow: hidden;
         display: flex;

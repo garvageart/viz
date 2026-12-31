@@ -59,7 +59,7 @@
         resolution,
         imageElement = $bindable(),
         naked = false,
-        initialLoaded = $bindable(false),
+        initialLoaded = $bindable(true),
         placeholder = "thumbhash",
         src: srcOverride,
         ...rest

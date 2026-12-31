@@ -158,13 +158,7 @@
         overflow: auto;
 
         &.simple {
-            border-color: transparent;
             border-radius: 0;
-        }
-
-        &:hover {
-            background-color: var(--viz-surface-hover);
-            border-color: var(--viz-accent);
         }
 
         &.selected {
@@ -229,7 +223,7 @@
         align-items: center;
         justify-content: center;
         color: var(--viz-text-secondary);
-        background: linear-gradient(135deg, var(--viz-surface-panel) 0%, var(--viz-surface-hover) 100%);
+        background: var(--viz-surface-card);
 
         :global(.card-image) {
             width: 100%;

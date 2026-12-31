@@ -532,6 +532,7 @@
     let statusIndicator: ReturnType<typeof StatusIndicator> | undefined = $state();
     let lastZoomPercentage: number | undefined;
 
+    // TODO: Migrate to status/lightbox/editor(?) service
     $effect(() => {
         const percentage = zoomState.percentage;
         if (lastZoomPercentage !== undefined && lastZoomPercentage !== percentage) {

@@ -85,8 +85,19 @@
         onchange?.(clamped);
     }
 
+    const canIncrement = $derived(
+        !disabled &&
+            !readonly &&
+            (max === undefined || (value !== undefined ? value < max : min === undefined || min < max))
+    );
+    const canDecrement = $derived(
+        !disabled &&
+            !readonly &&
+            (min === undefined || (value !== undefined ? value >= min : max === undefined || max > min))
+    );
+
     function increment(amount: number = step) {
-        if (disabled || readonly) {
+        if (!canIncrement) {
             return;
         }
 
@@ -95,7 +106,7 @@
     }
 
     function decrement(amount: number = step) {
-        if (disabled || readonly) {
+        if (!canDecrement) {
             return;
         }
 
@@ -212,17 +223,6 @@
             setValue(Number(textValue));
         }
     }
-
-    const canIncrement = $derived(
-        !disabled &&
-            !readonly &&
-            (max === undefined || (value !== undefined ? value < max : min === undefined || min < max))
-    );
-    const canDecrement = $derived(
-        !disabled &&
-            !readonly &&
-            (min === undefined || (value !== undefined ? value >= min : max === undefined || max > min))
-    );
 </script>
 
 <div class="viz-input-number-wrapper" class:disabled class:compact {...props}>
