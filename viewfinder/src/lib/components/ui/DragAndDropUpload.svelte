@@ -14,7 +14,7 @@
     import { toasts } from "#lib/toast-notifcations/toasts.svelte.js";
     import { ALL_SUPPORTED_IMAGES, SUPPORTED_IMAGE_TYPES, SUPPORTED_RAW_FILES } from "#lib/types/images.js";
     import { type ImageUploadSuccess, uploadManager } from "#lib/upload/manager.svelte.js";
-    import { extractFilesFromDataTransfer } from "#lib/utils/files.js";
+    import { detectFolderName, extractFilesFromDataTransfer } from "#lib/utils/files.js";
     import CollectionModal from "../modals/CollectionModal.svelte";
     import CollectionSelectionModal from "../modals/CollectionSelectionModal.svelte";
     import ConfirmationModal from "../modals/ConfirmationModal.svelte";
@@ -190,6 +190,14 @@
             return false;
         }
 
+        try {
+            if (onUploadSuccess) {
+                await onUploadSuccess(uploadedImages);
+            }
+        } catch (err) {
+            console.error("onUploadSuccess handler failed:", err);
+        }
+
         const uids: string[] = [...new Set(uploadedImages.map((img: ImageUploadSuccess) => img.uid).filter(Boolean))];
 
         if (uids.length === 0) {
@@ -243,8 +251,35 @@
         return files.filter(isSupportedFile);
     }
 
+    async function extractDroppedFiles(
+        files: File[],
+        e: DragEvent
+    ): Promise<{ files: File[]; folderName: string | null }> {
+        const dt = e.dataTransfer;
+        if (!dt) {
+            return { files, folderName: null };
+        }
+
+        const folderName = detectFolderName(dt.items);
+        if (!folderName && files.length > 0) {
+            return { files, folderName: null };
+        }
+
+        try {
+            const extracted = await extractFilesFromDataTransfer(dt);
+            if (extracted.files.length > 0) {
+                return extracted;
+            }
+        } catch (err) {
+            console.warn("Failed to traverse dropped entries, falling back to DataTransfer.files:", err);
+        }
+
+        return { files, folderName };
+    }
+
     async function handleFileDrop(files: File[], e: DragEvent) {
-        const validFiles = filterSupportedFiles(files);
+        const { files: extractedFiles, folderName } = await extractDroppedFiles(files, e);
+        const validFiles = filterSupportedFiles(extractedFiles);
         if (validFiles.length === 0) {
             toasts.add({
                 type: "info",
@@ -252,8 +287,6 @@
             });
             return;
         }
-
-        const folderName = e.dataTransfer ? (await extractFilesFromDataTransfer(e.dataTransfer)).folderName : null;
 
         uploadCandidates = validFiles;
         suggestedCollectionName = folderName ?? "";
@@ -319,8 +352,9 @@
         });
     }
 
-    async function handleDropCreateCollection(files: File[]) {
-        const validFiles = filterSupportedFiles(files);
+    async function handleDropCreateCollection(files: File[], e: DragEvent) {
+        const { files: extractedFiles, folderName } = await extractDroppedFiles(files, e);
+        const validFiles = filterSupportedFiles(extractedFiles);
         if (validFiles.length === 0) {
             toasts.add({
                 type: "error",
@@ -331,6 +365,7 @@
 
         openCreateCollectionModal({
             initialData: {
+                name: folderName ?? "",
                 description: "Created from dropped images"
             },
             buttonText: "Create & Upload",
@@ -357,8 +392,9 @@
         });
     }
 
-    async function handleDropExistingCollection(files: File[]) {
-        const validFiles = filterSupportedFiles(files);
+    async function handleDropExistingCollection(files: File[], e: DragEvent) {
+        const { files: extractedFiles } = await extractDroppedFiles(files, e);
+        const validFiles = filterSupportedFiles(extractedFiles);
         if (validFiles.length === 0) {
             toasts.add({
                 type: "error",
@@ -382,14 +418,57 @@
             }
         });
     }
+
+    function isExternalFileDrag(e: DragEvent): boolean {
+        return !dragCoordinator.isDragging && Boolean(e.dataTransfer?.types.includes("Files"));
+    }
+
+    function isPointerInsideViewport(e: DragEvent): boolean {
+        return e.clientX > 0 && e.clientX < window.innerWidth && e.clientY > 0 && e.clientY < window.innerHeight;
+    }
+
     function handleWindowDragEnter(e: DragEvent) {
-        if (!dragCoordinator.isDragging && e.dataTransfer?.types.includes("Files")) {
+        if (isExternalFileDrag(e)) {
             dropActive = true;
         }
     }
+
+    function handleWindowDragOver(e: DragEvent) {
+        if (isExternalFileDrag(e)) {
+            e.preventDefault();
+            if (e.dataTransfer) {
+                e.dataTransfer.dropEffect = "copy";
+            }
+            dropActive = true;
+        }
+    }
+
+    function handleWindowDragLeave(e: DragEvent) {
+        if (!dropActive) {
+            return;
+        }
+
+        if (e.relatedTarget === null && !isPointerInsideViewport(e)) {
+            dropActive = false;
+        }
+    }
+
+    function handleWindowDrop() {
+        dropActive = false;
+    }
+
+    function handleWindowDragEnd() {
+        dropActive = false;
+    }
 </script>
 
-<svelte:window ondragenter={handleWindowDragEnter} />
+<svelte:window
+    ondragenter={handleWindowDragEnter}
+    ondragover={handleWindowDragOver}
+    ondragleave={handleWindowDragLeave}
+    ondrop={handleWindowDrop}
+    ondragend={handleWindowDragEnd}
+/>
 
 {#snippet uploadConfirmSnippet()}
     <span>
@@ -406,8 +485,7 @@
 {/snippet}
 
 <div
-    class="drag-upload-layer"
-    class:drop-active={dropActive}
+    class={["drag-upload-layer", { visible: dropActive }]}
     use:dropZone={{
         disabled: dragCoordinator.isDragging,
         files: {
@@ -416,7 +494,10 @@
                 await handleFileDrop(files, e);
             }
         },
-        onDragLeave: () => {
+        onDragLeave: (e) => {
+            if (e.relatedTarget === null && isPointerInsideViewport(e)) {
+                return;
+            }
             dropActive = false;
         }
     }}
@@ -428,7 +509,7 @@
             <span class="sub-text">Supports images, RAW files, and folders</span>
 
             <div class="supported-formats">
-                {#each SUPPORTED_IMAGE_TYPES.filter((v, i, a) => a.indexOf(v) === i) as ext}
+                {#each SUPPORTED_IMAGE_TYPES.filter((v, i, a) => a.indexOf(v) === i) as ext (ext)}
                     <span class="format-badge">{ext.toUpperCase()}</span>
                 {/each}
                 {#if SUPPORTED_RAW_FILES.length > 0}
@@ -455,9 +536,9 @@
                         }}
                         use:dropZone={{
                             files: {
-                                onDrop: async (files) => {
+                                onDrop: async (files, e) => {
                                     dropActive = false;
-                                    await handleDropCreateCollection(files);
+                                    await handleDropCreateCollection(files, e);
                                 }
                             }
                         }}
@@ -482,9 +563,9 @@
                         }}
                         use:dropZone={{
                             files: {
-                                onDrop: async (files) => {
+                                onDrop: async (files, e) => {
                                     dropActive = false;
-                                    await handleDropExistingCollection(files);
+                                    await handleDropExistingCollection(files, e);
                                 }
                             }
                         }}
@@ -505,7 +586,7 @@
         pointer-events: none;
         z-index: var(--viz-z-dropzone);
 
-        &.drop-active {
+        &.visible {
             pointer-events: auto;
 
             > .drop-overlay {
@@ -516,6 +597,7 @@
     }
 
     .drop-overlay {
+        box-sizing: border-box;
         position: fixed;
         height: 100%;
         width: 100%;
@@ -524,6 +606,7 @@
         color: var(--viz-text-primary);
         background: color-mix(in srgb, var(--viz-surface-panel) 90%, transparent);
         backdrop-filter: blur(6px);
+        border: none;
         display: none;
         align-items: center;
         justify-content: center;

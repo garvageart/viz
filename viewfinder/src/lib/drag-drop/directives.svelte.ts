@@ -94,7 +94,7 @@ export function dropZone(node: HTMLElement, options: DropZoneOptions) {
         }
 
         e.preventDefault();
-        e.dataTransfer.dropEffect = e.altKey ? "copy" : "move";
+        e.dataTransfer.dropEffect = hasFiles && !hasMatchingType ? "copy" : e.altKey ? "copy" : "move";
 
         if (options.onDragOver) {
             const result = options.onDragOver({
@@ -138,7 +138,11 @@ export function dropZone(node: HTMLElement, options: DropZoneOptions) {
         }
 
         // 1. Process OS Files when files handler is defined
-        if (options.files && e.dataTransfer.types.includes("Files") && e.dataTransfer.files.length > 0) {
+        if (
+            options.files &&
+            e.dataTransfer.types.includes("Files") &&
+            (e.dataTransfer.files.length > 0 || (e.dataTransfer.items && e.dataTransfer.items.length > 0))
+        ) {
             e.preventDefault();
             e.stopPropagation();
             const files = Array.from(e.dataTransfer.files);

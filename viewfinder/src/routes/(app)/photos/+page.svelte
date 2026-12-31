@@ -264,7 +264,13 @@
 
         const imagesToAdd = await resolveRawToImages(batch);
         if (imagesToAdd.length > 0) {
-            galleryState.images.push(...imagesToAdd);
+            const existingUids = new Set(galleryState.images.map((img) => img.uid));
+            const uniqueNewImages = imagesToAdd.filter((img) => !existingUids.has(img.uid));
+
+            if (uniqueNewImages.length > 0) {
+                galleryState.images.push(...uniqueNewImages);
+                galleryState.totalCount += uniqueNewImages.length;
+            }
         }
     }
 
@@ -312,7 +318,12 @@
     />
 {/snippet}
 
-<DragAndDropUpload {scopeId} {selectionScope} showCollectionCreateBox={true} />
+<DragAndDropUpload
+    {scopeId}
+    {selectionScope}
+    showCollectionCreateBox={true}
+    onUploadSuccess={scheduleAddImages}
+/>
 
 <!-- TODO: Replace with graphic -->
 {#snippet noAssetsSnippet()}

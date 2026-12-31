@@ -148,6 +148,50 @@ describe("dropZone directive", () => {
 
         instance.destroy();
     });
+
+    it("sets dropEffect to copy on dragover for OS file drags", () => {
+        const onDrop = vi.fn();
+        const instance = dropZone(container, {
+            files: {
+                onDrop
+            }
+        });
+
+        const dataTransfer = new DataTransfer();
+        dataTransfer.items.add(new File(["img"], "photo.jpg", { type: "image/jpeg" }));
+        Object.defineProperty(dataTransfer, "types", { value: ["Files"], configurable: true });
+
+        const event = createDragEvent("dragover", { dataTransfer });
+        container.dispatchEvent(event);
+
+        expect(event.defaultPrevented).toBe(true);
+        expect(dataTransfer.dropEffect).toBe("copy");
+
+        instance.destroy();
+    });
+
+    it("invokes files.onDrop when OS files are dropped on the zone", async () => {
+        const onDrop = vi.fn();
+        const instance = dropZone(container, {
+            files: {
+                onDrop
+            }
+        });
+
+        const file = new File(["img"], "photo.jpg", { type: "image/jpeg" });
+        const dataTransfer = new DataTransfer();
+        dataTransfer.items.add(file);
+        Object.defineProperty(dataTransfer, "types", { value: ["Files"], configurable: true });
+
+        const dropEvent = createDragEvent("drop", { dataTransfer });
+        container.dispatchEvent(dropEvent);
+
+        expect(dropEvent.defaultPrevented).toBe(true);
+        expect(onDrop).toHaveBeenCalledTimes(1);
+        expect(onDrop).toHaveBeenCalledWith([file], dropEvent);
+
+        instance.destroy();
+    });
 });
 
 describe("draggable directive", () => {
