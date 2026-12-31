@@ -193,10 +193,23 @@ export async function downloadSelectedImages(selectionScope: SelectionScope<Imag
             });
 
             const img = items[0];
+            const signRes = await signDownload({
+                uids: [img.uid],
+                expires_in: 300,
+                allow_download: true,
+                allow_embed: false,
+                show_metadata: true
+            });
+
+            if (signRes.status !== 200) {
+                throw new Error(signRes.data?.error ?? "Failed to sign download request");
+            }
+
             const rawUrl = getAssetImagePath(img, "original") || getFullImagePath(img.image_paths.original);
             const downloadUrl = new URL(rawUrl, window.location.origin);
             downloadUrl.searchParams.set("download", "1");
             downloadUrl.searchParams.set("embed_metadata", "true");
+            downloadUrl.searchParams.set("token", signRes.data.uid);
             const filename = img.image_metadata.file_name ?? `${img.name || img.uid}.jpg`;
 
             const task = new DownloadFile(downloadUrl.toString(), filename, "GET");
